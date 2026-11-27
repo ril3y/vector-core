@@ -1,0 +1,50 @@
+{
+  "name": "vector-core",
+  "version": "0.1.0",
+  "description": "Framework-free vector editing core: paths, nodes, align, boolean, text to outlines, SVG paths, undo history and JSON keymaps",
+  "license": "MIT",
+  "author": "Riley Porter",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ril3y/vector-core.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src",
+    "scripts",
+    "!src/**/*.test.ts",
+    "!src/fixtures",
+    "!src/testing"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/fix-paper-import.mjs",
+    "prepare": "npm run build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@types/opentype.js": "^1.3.10",
+    "opentype.js": "^1.3.4",
+    "paper": "^0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "jsdom": "^25.0.1",
+    "typescript": "~5.8.3",
+    "vitest": "^3.2.4"
+  }
+}
