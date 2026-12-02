@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { pathBounds } from './bounds.js'
 import type { Box, VPath } from './types.js'
-import { TEXT_FILL_RULE, parseFont, rawTextOutlines, textToPaths } from './text.js'
+import { FontLibrary, TEXT_FILL_RULE, buildText, parseFont, rawTextOutlines, textToPaths } from './text.js'
 import type { TextOutlineSpec } from './text.js'
 
 const bytes = readFileSync(join(import.meta.dirname, './fixtures/DejaVuSans-Bold.ttf'))
@@ -187,5 +187,39 @@ describe('rawTextOutlines (graphtec places text itself)', () => {
   test('blank text has no outlines; a non-positive height is refused', () => {
     expect(rawTextOutlines(font, '   ', 10)).toEqual([])
     expect(() => rawTextOutlines(font, 'A', 0)).toThrow()
+  })
+})
+
+describe('FontLibrary', () => {
+  const data = (): ArrayBuffer => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+
+  test('fonts are listed in the order given and read once, when first asked for', async () => {
+    let loads = 0
+    const lib = new FontLibrary([
+      { name: 'Plain', script: false, load: async () => (loads++, data()) },
+      { name: 'Joined', script: true, load: async () => data() },
+    ])
+    expect(lib.names()).toEqual(['Plain', 'Joined'])
+    expect(loads).toBe(0)
+    const [a, b] = await Promise.all([lib.get('Plain'), lib.get('Plain')])
+    expect(a).toBe(b)
+    expect(loads).toBe(1)
+    expect(lib.isScript('Joined')).toBe(true)
+    expect(lib.isScript('Plain')).toBe(false)
+    expect(lib.isScript('Nobody')).toBe(false)
+  })
+
+  test('it is a font source for buildText', async () => {
+    const lib = new FontLibrary([{ name: 'Plain', script: false, load: async () => data() }])
+    const paths = await buildText(lib, { text: 'A', font: 'Plain', size_mm: 10, align: 'left', line_gap: 1, letter_gap_mm: 0, weld: false })
+    expect(paths.length).toBeGreaterThan(0)
+  })
+
+  test('an unknown font is refused by name, and a font that failed to load can be tried again', async () => {
+    let tries = 0
+    const lib = new FontLibrary([{ name: 'Flaky', script: false, load: async () => { if (tries++ === 0) throw new Error('offline'); return data() } }])
+    await expect(lib.get('Nobody')).rejects.toThrow('There is no font called "Nobody".')
+    await expect(lib.get('Flaky')).rejects.toThrow('offline')
+    expect((await lib.get('Flaky')).unitsPerEm).toBeGreaterThan(0)
   })
 })

@@ -162,3 +162,44 @@ export async function buildText(fonts: FontSource, spec: TextSpec): Promise<VPat
   if (paths.length === 0) throw new Error(NO_OUTLINES)
   return paths
 }
+
+/** One font a `FontLibrary` can hand out: its name as shown, and how its file is read. */
+export interface FontEntry {
+  name: string
+  /** Connected lettering, where neighbouring letters overlap and must be welded to mark as one. */
+  script: boolean
+  /** The TrueType or OpenType file. Called once, the first time the font is wanted. */
+  load(): Promise<ArrayBuffer>
+}
+
+/** Fonts by name, each read when first asked for and kept. A `FontSource` for `buildText`. */
+export class FontLibrary implements FontSource {
+  private readonly entries = new Map<string, FontEntry>()
+  private readonly read = new Map<string, Promise<Font>>()
+
+  constructor(entries: FontEntry[]) {
+    for (const e of entries) this.entries.set(e.name, e)
+  }
+
+  /** The names, in the order the fonts were given. */
+  names(): string[] {
+    return [...this.entries.keys()]
+  }
+
+  isScript(name: string): boolean {
+    return this.entries.get(name)?.script ?? false
+  }
+
+  get(name: string): Promise<Font> {
+    const entry = this.entries.get(name)
+    if (!entry) return Promise.reject(new Error(`There is no font called "${name}".`))
+    let font = this.read.get(name)
+    if (!font) {
+      font = entry.load().then(parseFont)
+      this.read.set(name, font)
+      // A font that could not be read is not remembered as broken: the next request tries again.
+      font.catch(() => this.read.delete(name))
+    }
+    return font
+  }
+}
