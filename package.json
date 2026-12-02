@@ -1,6 +1,6 @@
 {
   "name": "vector-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Framework-free vector editing core: paths, nodes, align, boolean, offset, text to outlines, SVG paths, undo history and JSON keymaps",
   "license": "MIT",
   "author": "Riley Porter",
