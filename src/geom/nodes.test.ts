@@ -5,6 +5,7 @@ import {
   deleteNodes,
   insertNode,
   isSmooth,
+  listNodes,
   moveHandle,
   moveNode,
   moveNodes,
@@ -280,5 +281,25 @@ describe('several nodes at once', () => {
     expect(nodeCount(deleteNodes(square(), [1]) as VPath)).toBe(3)
     expect(deleteNodes(square(), [1, 2])).toBeNull()
     expect(nodeCount(deleteNodes(wave(), [1]) as VPath)).toBe(2)
+  })
+})
+
+describe('listNodes', () => {
+  test('gives each node once, with its handles and how to move them', () => {
+    const circle = ellipse(10, 10)
+    const nodes = listNodes(circle)
+    expect(nodes.length).toBe(nodeCount(circle))
+    expect(nodes.every((n) => n.smooth && n.in && n.out)).toBe(true)
+    // Moving a handle by the address listed moves that handle and nothing else's node.
+    const h = nodes[1].out!
+    const moved = listNodes(moveHandle(circle, h.seg, h.role, [h.at[0] + 1, h.at[1] + 2]))
+    expect(moved[1].out!.at).toEqual([h.at[0] + 1, h.at[1] + 2])
+    expect(moved[1].at).toEqual(nodes[1].at)
+    // The first node of a closed curve has its way in from the last segment.
+    expect(nodes[0].in).toMatchObject({ seg: circle.segs.length - 1, role: 'c2' })
+  })
+  test('a straight-edged shape has nodes and no handles', () => {
+    const nodes = listNodes(triangle())
+    expect(nodes.map((n) => [n.at, n.in, n.out, n.smooth])).toEqual([[[0, 0], null, null, false], [[10, 0], null, null, false], [[5, 8], null, null, false]])
   })
 })

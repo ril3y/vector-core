@@ -146,6 +146,37 @@ function smooth(node: Node): boolean {
   return dot < 0 && Math.abs(cross) <= 1e-6 * a * b
 }
 
+/** A curve handle as an editor shows it: where it is, and the segment and end to give `moveHandle`. */
+export interface HandleInfo {
+  at: Pt
+  seg: number
+  role: 'c1' | 'c2'
+}
+/** A node as an editor shows it. Its index in the list is the index the other functions here take. */
+export interface NodeInfo {
+  at: Pt
+  /** The handle on the way in and on the way out; null on a straight edge. */
+  in: HandleInfo | null
+  out: HandleInfo | null
+  smooth: boolean
+}
+
+/** Every node of the path, once each, with its handles: what a node editor draws. */
+export function listNodes(path: VPath): NodeInfo[] {
+  const nodes = toNodes(path)
+  const last = path.segs.length - 1
+  return nodes.map((node, i) => {
+    // The way in is the end of the segment before; for the first node of a closed path, of the last one.
+    const before = i > 0 ? i - 1 : meets(path) ? last : -1
+    return {
+      at: [node.at[0], node.at[1]] as Pt,
+      in: node.in && path.segs[before]?.t === 'cubic' ? { at: [node.in[0], node.in[1]] as Pt, seg: before, role: 'c2' as const } : null,
+      out: node.out && path.segs[i]?.t === 'cubic' ? { at: [node.out[0], node.out[1]] as Pt, seg: i, role: 'c1' as const } : null,
+      smooth: smooth(node),
+    }
+  })
+}
+
 export const isSmooth = (path: VPath, index: number): boolean => {
   const nodes = toNodes(path)
   return smooth(nodes[pick(nodes, path, index)])
