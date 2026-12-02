@@ -195,7 +195,10 @@ export class FontLibrary implements FontSource {
     if (!entry) return Promise.reject(new Error(`There is no font called "${name}".`))
     let font = this.read.get(name)
     if (!font) {
-      font = entry.load().then(parseFont)
+      // Started inside a promise, so a loader that throws at once fails the same way as one that rejects.
+      font = Promise.resolve()
+        .then(() => entry.load())
+        .then(parseFont)
       this.read.set(name, font)
       // A font that could not be read is not remembered as broken: the next request tries again.
       font.catch(() => this.read.delete(name))

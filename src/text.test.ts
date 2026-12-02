@@ -222,4 +222,10 @@ describe('FontLibrary', () => {
     await expect(lib.get('Flaky')).rejects.toThrow('offline')
     expect((await lib.get('Flaky')).unitsPerEm).toBeGreaterThan(0)
   })
+
+  test('a loader that throws at once is a failed promise like any other failure', async () => {
+    const lib = new FontLibrary([{ name: 'Broken', script: false, load: () => { throw new Error('no such file') } }])
+    const got = lib.get('Broken')
+    await expect(got).rejects.toThrow('no such file')
+  })
 })

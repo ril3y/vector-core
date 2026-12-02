@@ -39,4 +39,18 @@ describe('pathData', () => {
     const bad: VPath = { start: [0, Number.NaN], closed: false, segs: [] }
     expect(() => pathData([bad])).toThrow('An outline has a point that is not a number.')
   })
+
+  test('the places asked for must be a whole number from 0 to 12', () => {
+    const p: VPath = { start: [1, 2], closed: false, segs: [] }
+    expect(pathData([p], { places: 0 })).toBe('M1,2')
+    expect(pathData([p], { places: 12 })).toBe('M1,2')
+    for (const places of [309, 13, -1, 2.5, Number.NaN]) {
+      expect(() => pathData([p], { places })).toThrow('Decimal places must be a whole number from 0 to 12.')
+    }
+  })
+
+  test('a number too large to round is written whole, never as something that is not a number', () => {
+    const p: VPath = { start: [1e306, -1e306], closed: false, segs: [] }
+    expect(pathData([p])).toBe('M1e+306,-1e+306')
+  })
 })
