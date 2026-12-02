@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest'
 import { pathBounds } from '../bounds.js'
 import type { Pt, VPath } from '../types.js'
-import { offset } from './offset.js'
+import { offset, strokeOutline } from './offset.js'
 import { ellipse, rectangle } from './primitives.js'
 
 const shift = (p: VPath, dx: number, dy: number): VPath => {
@@ -178,5 +178,34 @@ describe('offset', () => {
     const free = pathBounds(offset([wedge], 1, { join: 'miter', miterLimit: 100 }))!
     expect(limited.minX).toBeCloseTo(-1, 3)
     expect(free.minX).toBeCloseTo(-Math.hypot(20, 1), 2)
+  })
+})
+
+describe('strokeOutline', () => {
+  const line = (a: Pt, b: Pt): VPath => ({ start: a, segs: [{ t: 'line', to: b }], closed: false })
+  test('a straight line of a width is the bar it covers, with round ends', () => {
+    const out = strokeOutline([line([0, 0], [10, 0])], 2)
+    expect(out).toHaveLength(1)
+    expect(out[0].closed).toBe(true)
+    const b = pathBounds(out)!
+    expect([b.minX, b.maxX, b.minY, b.maxY].map((n) => +n.toFixed(2))).toEqual([-1, 11, -1, 1])
+    expect(netArea(out)).toBeCloseTo(20 + Math.PI, 1)
+  })
+  test('a closed outline gives a band around it, with the middle left open', () => {
+    const out = strokeOutline([rectangle(10, 10)], 2)
+    expect(out).toHaveLength(2)
+    // Out to 12 across with round corners of radius 1, less the 8 by 8 left in the middle.
+    expect(netArea(out)).toBeCloseTo(144 - (4 - Math.PI) - 64, 1)
+  })
+  test('lines that cross become one shape, covered once', () => {
+    const out = strokeOutline([line([0, 0], [10, 0]), line([5, -5], [5, 5])], 2)
+    expect(out).toHaveLength(1)
+    expect(netArea(out)).toBeCloseTo(2 * (20 + Math.PI) - 4, 1)
+  })
+  test('a path with nothing to it gives nothing, and a width must be above zero', () => {
+    expect(strokeOutline([], 2)).toEqual([])
+    expect(strokeOutline([{ start: [0, 0], segs: [], closed: false }], 2)).toEqual([])
+    expect(() => strokeOutline([line([0, 0], [1, 0])], 0)).toThrow('width')
+    expect(() => strokeOutline([line([0, 0], [1, 0])], Number.NaN)).toThrow('width')
   })
 })

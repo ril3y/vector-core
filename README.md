@@ -46,11 +46,12 @@ in the root import. An app that never welds, offsets or sets type does not load 
 ## Offset
 
 ```ts
-import { offset } from 'vector-core/geom/offset'
+import { offset, strokeOutline } from 'vector-core/geom/offset'
 
 const border = offset(artwork, 2)                      // 2 mm bigger all round, corners rounded
 const inset = offset(artwork, -0.5, { join: 'miter' }) // 0.5 mm smaller, corners kept sharp
 const tidy = offset(offset(artwork, -0.3), 0.3)        // drops anything thinner than 0.6 mm
+const band = strokeOutline(artwork, 0.7)               // what a 0.7 mm wide line along it covers, as closed outlines
 ```
 
 The outlines are taken together as one shape, so shapes that grow into each other merge and holes

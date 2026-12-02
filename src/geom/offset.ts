@@ -80,3 +80,32 @@ export function offset(paths: VPath[], deltaMm: number, opts: OffsetOptions = {}
   }
   return [...out, ...open]
 }
+
+/**
+ * The shape a line of a given width covers: what is engraved when an outline is drawn thick
+ * instead of cut along. Open paths get round ends, closed ones a band all the way round, and
+ * corners are round. Everything is united, so lines that cross or double back are covered once;
+ * outer edges and holes come back wound opposite ways, as from `offset`.
+ */
+export function strokeOutline(paths: VPath[], widthMm: number, opts: { tolMm?: number } = {}): VPath[] {
+  const { tolMm = 0.01 } = opts
+  if (!(widthMm > 0) || !Number.isFinite(widthMm)) throw new Error('The line width must be a number above zero.')
+  if (!(tolMm > 0) || !Number.isFinite(tolMm)) throw new Error('The tolerance must be a positive number.')
+  if (tolMm < MIN_TOL_MM) throw new Error(`The tolerance cannot be finer than ${MIN_TOL_MM} mm.`)
+  if (widthMm > MAX_MM) throw new Error('The line width is too large.')
+  const ring = (p: VPath): Path64 => flatten(p, tolMm / 2).map(([x, y]) => ({ x: toUnits(x), y: toUnits(y) }))
+  const grow = (rings: Path64[], end: EndType): Path64[] =>
+    rings.length ? inflatePaths(rings, (widthMm / 2) * UNITS_PER_MM, JoinType.Round, end, 2, (tolMm / 2) * UNITS_PER_MM) : []
+  const drawn = paths.filter((p) => p.segs.length > 0)
+  const covered = [
+    ...grow(drawn.filter((p) => p.closed).map(ring), EndType.Joined),
+    ...grow(drawn.filter((p) => !p.closed).map(ring), EndType.Round),
+  ]
+  const out: VPath[] = []
+  for (const r of union(covered, ClipperFill.NonZero)) {
+    if (r.length < 3) continue
+    const [first, ...rest] = r.map((q): [number, number] => [q.x / UNITS_PER_MM, q.y / UNITS_PER_MM])
+    out.push({ start: first, segs: rest.map((to) => ({ t: 'line', to })), closed: true })
+  }
+  return out
+}
