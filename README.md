@@ -1,8 +1,8 @@
 # vector-core
 
-The editing core shared by two browser apps: paths, nodes, alignment, boolean operations, text to
-outlines, SVG path data, undo history and keyboard shortcuts kept as JSON. Plain TypeScript with
-no UI framework, so each app keeps its own interface and calls the same geometry. Only `svgPath`
+The editing core shared by two browser apps: paths, nodes, alignment, boolean operations, offset,
+text to outlines, SVG path data, undo history and keyboard shortcuts kept as JSON. Plain TypeScript
+with no UI framework, so each app keeps its own interface and calls the same geometry. Only `svgPath`
 reads SVG elements that an app has already parsed; nothing else touches the DOM.
 
 Lengths are millimetres, X right, Y up. An app that works with Y down converts at its edge.
@@ -34,13 +34,28 @@ npm builds `dist/` on install (`prepare`). Node 20 or later.
 | `vector-core/geom/array` | Grid and circular arrays |
 | `vector-core/geom/snap` | Grid snapping for points and moves |
 | `vector-core/geom/boolean` | Unite, subtract, intersect, exclude and weld, with paper.js |
+| `vector-core/geom/offset` | Grow or shrink closed outlines by a distance, with clipper2-ts |
 | `vector-core/text` | Text to outlines with opentype.js: capital height, lines, alignment, spacing, weld |
 | `vector-core/svgPath` | SVG path data, basic shapes, transforms and lengths to outlines |
 | `vector-core/history` | Undo and redo with merging of quick repeated changes |
 | `vector-core/keymap` | Keyboard shortcuts as JSON, with user overrides |
 
-`geom/boolean` and `text` load paper.js and opentype.js, so they are not in the root import. An
-app that never welds or sets type does not load them.
+`geom/boolean`, `geom/offset` and `text` load paper.js, clipper2-ts and opentype.js, so they are not
+in the root import. An app that never welds, offsets or sets type does not load them.
+
+## Offset
+
+```ts
+import { offset } from 'vector-core/geom/offset'
+
+const border = offset(artwork, 2)                      // 2 mm bigger all round, corners rounded
+const inset = offset(artwork, -0.5, { join: 'miter' }) // 0.5 mm smaller, corners kept sharp
+const tidy = offset(offset(artwork, -0.3), 0.3)        // drops anything thinner than 0.6 mm
+```
+
+The outlines are taken together as one shape, so shapes that grow into each other merge and holes
+narrow as the shape grows. Curves are flattened: the result is straight segments within `tolMm`
+(0.01 mm unless given) of the true offset. Open paths are handed back unchanged.
 
 ## Keyboard shortcuts as data
 

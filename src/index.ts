@@ -2,6 +2,7 @@
  * vector-core: the light, dependency-free part in one import. The modules that load a library are
  * imported on their own so nothing else pays for them:
  *   vector-core/geom/boolean  (paper.js)
+ *   vector-core/geom/offset   (clipper2-ts)
  *   vector-core/text          (opentype.js, and boolean for welding)
  * Every module is also importable by its own path, e.g. vector-core/geom/nodes.
  */
