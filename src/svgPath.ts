@@ -300,6 +300,8 @@ export function parsePathData(d: string | null): { paths: VPath[]; complete: boo
   const reflect = (ctrl: Pt | null, ok: string): Pt =>
     ctrl && ok.includes(lastCmd) ? [2 * cur[0] - ctrl[0], 2 * cur[1] - ctrl[1]] : cur
 
+  /** One past the last number of the run being read. */
+  let runEnd = 0
   while (i < tokens.length) {
     if (isLetter(tokens[i])) c = tokens[i++]
     else if (c === '' || c === 'Z' || c === 'z') {
@@ -314,8 +316,10 @@ export function parsePathData(d: string | null): { paths: VPath[]; complete: boo
       complete = false
       break
     }
-    let have = 0
-    for (let j = i; j < tokens.length && !isLetter(tokens[j]); j++) have++
+    // Where the numbers that follow run out. Found once for each run, not again for every
+    // segment in it: a polyline is one command and thousands of points.
+    if (i >= runEnd) for (runEnd = i; runEnd < tokens.length && !isLetter(tokens[runEnd]); runEnd++);
+    const have = runEnd - i
     if (have < (C === 'A' ? 5 : need)) {
       complete = false
       break
