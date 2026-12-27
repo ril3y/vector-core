@@ -54,3 +54,17 @@ describe('pathData', () => {
     expect(pathData([p])).toBe('M1e+306,-1e+306')
   })
 })
+
+describe('parsePathData on long runs', () => {
+  test('a long run of points after one command is read in time that grows with its length, not its square', () => {
+    // One L followed by many points, as programs write a polyline. Counting what is left of the run
+    // again for every point took minutes on a path a laser job can easily hold.
+    const points = 20_000
+    const d = 'M0 0L' + Array.from({ length: points }, (_, i) => `${i} ${i % 7}`).join(' ')
+    const before = performance.now()
+    const read = parsePathData(d)
+    expect(read.complete).toBe(true)
+    expect(read.paths[0]!.segs).toHaveLength(points)
+    expect(performance.now() - before).toBeLessThan(2000)
+  }, 20_000)
+})
