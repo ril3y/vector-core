@@ -28,6 +28,7 @@ npm builds `dist/` on install (`prepare`). Node 20 or later.
 | `vector-core/geom/nodes` | Node editing: move, insert, delete, smooth or corner, handles |
 | `vector-core/geom/flatten` | Curves to polylines within a tolerance |
 | `vector-core/geom/smooth` | Smoothing outlines |
+| `vector-core/geom/corners` | Corners of outlines, sharp or rounded: find them and set their radius |
 | `vector-core/geom/order` | Path order: inner shapes first, nearest next |
 | `vector-core/geom/primitives` | Rectangles, ellipses, polygons, stars and lines from their measurements |
 | `vector-core/geom/align` | Align and distribute boxes, on each other or on a field |
@@ -57,6 +58,24 @@ const band = strokeOutline(artwork, 0.7)               // what a 0.7 mm wide lin
 The outlines are taken together as one shape, so shapes that grow into each other merge and holes
 narrow as the shape grows. Curves are flattened: the result is straight segments within `tolMm`
 (0.01 mm unless given) of the true offset. Open paths are handed back unchanged.
+
+## Corners
+
+```ts
+import { findCorners, mostRadius, setCorners } from 'vector-core/geom/corners'
+
+const { corners } = findCorners(outline)        // each with where its sides meet, its radius (0 when sharp) and its nodes
+const round = setCorners(outline, 3).path       // every corner an arc of 3 mm touching both its sides
+const one = setCorners(round, 5, [0]).path      // only the first corner, 5 mm
+const back = setCorners(one, 0).path            // sharp again: the outline it started from
+const most = mostRadius(outline, [0, 2])        // the largest the first and third can have together
+```
+
+A corner is where two straight sides meet; a rounded one is an arc that runs on from both, so a radius can be set,
+changed and taken away again. Where a side is too short, the corners at its ends share it and it keeps a hundredth
+of a millimetre (`KEEP_MM`); the counts say how many came out smaller than asked. Corners not asked for are written
+as they were, a bend of under a degree is no corner, and where a curve meets a side nothing is changed, only counted.
+Radii are in the outline's own space, so to have one true on a page, give it the outline as it is there.
 
 ## Keyboard shortcuts as data
 
