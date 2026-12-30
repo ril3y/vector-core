@@ -187,6 +187,14 @@ describe('setCorners', () => {
     expect(back.moved[after[1].nodes[1]]).toEqual([1])
   })
 
+  test('the last corner rounded on its own keeps its own nodes, not the start', () => {
+    const out = setCorners(square(), 2, [3])
+    const after = findCorners(out.path).corners
+    expect(out.moved[3]).toEqual(after[3].nodes)
+    expect(out.moved[3]).not.toContain(0)
+    expect(out.moved[0]).toEqual([0])
+  })
+
   test('a rounded corner given another radius is the new arc, and 0 makes it sharp', () => {
     const out = setCorners(roundedRect(20, 10, 3), 1)
     expect(radii(out.path)).toEqual([1, 1, 1, 1])

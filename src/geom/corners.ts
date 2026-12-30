@@ -544,8 +544,10 @@ export function setCorners(path: VPath, radius: number, which?: Iterable<number>
 
   const out: VPath = { start: [...start], segs, closed: r.closed }
   const total = segs.length
-  // On a closed outline the end of the last segment is the start again.
-  const fix = (i: number): number => (r.closed && i >= total ? 0 : i)
+  // On a closed outline, the end of a closing side left to `closed` is the start again, and so is the end of the last
+  // segment when it comes back to the start; when it does not, that end is a node of its own.
+  const meets = r.closed && total > 0 && dist(segs[total - 1].to, start) <= NOTHING
+  const fix = (i: number): number => (r.closed && (i > total || (i === total && meets)) ? 0 : i)
   const moved: number[][] = Array.from({ length: r.count }, () => [])
   const send = (olds: number[], news: number[]): void => {
     for (const o of olds) for (const v of news.map(fix)) if (!moved[o].includes(v)) moved[o].push(v)
