@@ -54,6 +54,14 @@ describe('findCorners', () => {
     ])
   })
 
+  test('each corner says which way its sides run into it and out of it', () => {
+    const { corners } = findCorners(square())
+    expect(corners[0].ways).toEqual([[0, -1], [1, 0]])
+    expect(corners[1].ways).toEqual([[1, 0], [0, 1]])
+    const round = findCorners(setCorners(square(), 2).path).corners
+    expect(round[1].ways.map((w) => w.map((v) => +v.toFixed(9) + 0))).toEqual([[1, 0], [0, 1]])
+  })
+
   test('a point written twice is one corner, with both its nodes', () => {
     const { corners } = findCorners(path('M0,0L10,0L10,0L10,10L0,10Z'))
     expect(corners).toHaveLength(4)

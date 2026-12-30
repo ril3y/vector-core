@@ -50,6 +50,8 @@ export interface Corner {
   radius: number
   /** How far the outline turns there, in degrees. */
   turn: number
+  /** The ways its two sides run, into it and out of it, as directions of length 1. */
+  ways: [Pt, Pt]
   /** Its nodes: the one point of a sharp corner, or every node of its arc, from end to end. */
   nodes: number[]
 }
@@ -372,7 +374,13 @@ function read(path: VPath): Reading {
 export function findCorners(path: VPath): CornersFound {
   const { spots, curves } = read(path)
   return {
-    corners: spots.map((s) => ({ at: [...s.at], radius: s.radius, turn: (s.turn * 180) / Math.PI, nodes: [...s.joint.nodes] })),
+    corners: spots.map((s) => ({
+      at: [...s.at],
+      radius: s.radius,
+      turn: (s.turn * 180) / Math.PI,
+      ways: [[...s.u], [...s.w]],
+      nodes: [...s.joint.nodes],
+    })),
     curves,
   }
 }
